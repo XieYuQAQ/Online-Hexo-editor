@@ -895,6 +895,10 @@
     for (var i = 0; i < sig.drafts.length; i += 1) {
       var imgs = await GitHubStore.listImages(sig.drafts[i].branch, sig.drafts[i].sha);
       imgs.forEach(function (x) {
+        // 草稿分支的 tree 是整仓快照，草稿里必然「有」全部图片，
+        // 所以不能只看存在与否 —— 只有草稿新增、或内容（blob sha）和 main 不同才算草稿改动
+        var base = map[x.path];
+        if (base && base.sha === x.sha) return;
         map[x.path] = { path: x.path, sha: x.sha, size: x.size, draftBranch: sig.drafts[i].branch };
       });
     }
@@ -1005,7 +1009,9 @@
     repoSig = {
       mainSha: mainSha,
       drafts: drafts,
-      key: mainSha + '|' + drafts.map(function (d) { return d.sha; }).join(','),
+      // v2：图片扫描改成「按 blob sha 比对 main」，旧的缓存里全是错误的草稿标记，
+      // 前缀一换就整份作废，下次打开图片管理重扫一遍
+      key: 'v2|' + mainSha + '|' + drafts.map(function (d) { return d.sha; }).join(','),
       at: Date.now()
     };
     return repoSig;
@@ -3484,41 +3490,6 @@
   }
 
   /* ================================================================
-   * 13.5 主题：白天 / 黑夜 / 自动（跟随系统）
-   * ================================================================ */
-  var THEME_KEY = 'hexo-editor:theme';
-
-  function themeMode() {
-    var m = 'auto';
-    try { m = localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { /* file:// 下可能被禁 */ }
-    return ['light', 'dark', 'auto'].indexOf(m) === -1 ? 'auto' : m;
-  }
-
-  function systemDark() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    } catch (e) { return false; }
-  }
-
-  /** 把当前模式落到 html[data-theme] 上，并点亮对应的那个按钮 */
-  function applyTheme() {
-    var mode = themeMode();
-    var effective = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
-    document.documentElement.setAttribute('data-theme', effective);
-    $$('#theme-switch button').forEach(function (b) {
-      var on = b.getAttribute('data-theme') === mode;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    return effective;
-  }
-
-  function setTheme(mode) {
-    try { localStorage.setItem(THEME_KEY, mode); } catch (e) { /* 忽略 */ }
-    return applyTheme();
-  }
-
-  /* ================================================================
    * 14. 绑定事件
    * ================================================================ */
   function bind() {
@@ -3539,19 +3510,6 @@
 
     /* --- 侧栏收起 / 展开 --- */
     $('#btn-toggle-sidebar').onclick = toggleSidebar;
-
-    /* --- 主题：太阳 / 月亮 / 自动 --- */
-    $$('#theme-switch button').forEach(function (b) {
-      b.onclick = function () { setTheme(b.getAttribute('data-theme')); };
-    });
-    if (window.matchMedia) {
-      try {
-        var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        var onSystem = function () { if (themeMode() === 'auto') applyTheme(); };
-        if (mq.addEventListener) mq.addEventListener('change', onSystem);
-        else if (mq.addListener) mq.addListener(onSystem);
-      } catch (e) { /* 忽略 */ }
-    }
 
     /* --- 新建 / 刷新 --- */
     $('#btn-new').onclick = newPost;
@@ -3708,9 +3666,19 @@
 
     /* --- 属性区折叠 / front matter --- */
     $('#btn-mobile-props').onclick = function () {
-      var shown = $('.ed-body').classList.toggle('mobile-props');
-      this.setAttribute('aria-expanded', String(shown));
-      this.textContent = shown ? '正文' : '属性';
+      var body = $('.ed-body');
+      // 手机：属性面板和正文在同一页里来回切
+      if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
+        var shown = body.classList.toggle('mobile-props');
+        this.setAttribute('aria-expanded', String(shown));
+        this.textContent = shown ? '正文' : '属性';
+        return;
+      }
+      // 桌面：这个按钮只在属性被收起时出现，点它就是把它放回来
+      body.classList.remove('no-props');
+      this.setAttribute('aria-expanded', 'false');
+      var toggle = $('#btn-props-toggle');
+      if (toggle) toggle.textContent = '收起';
     };
     $('#btn-props-toggle').onclick = function () {
       if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
@@ -3835,7 +3803,6 @@
    * ================================================================ */
   async function boot() {
     bind();
-    applyTheme();
     updateModeUI();
 
     // 本地目录模式已移除：双击打开只能看到一个提示，避免误以为还能写盘
@@ -3915,9 +3882,6 @@
     refreshMainView: refreshMainView,
     uploadImages: uploadImages,
     toggleSidebar: toggleSidebar,
-    applyTheme: applyTheme,
-    setTheme: setTheme,
-    themeMode: themeMode,
     setMode: function (mode, list) {
       state.mode = mode;
       state.posts = list || [];

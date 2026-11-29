@@ -77,16 +77,13 @@ function sleep(ms) {
   check(!d.querySelector('.side-foot #save-state'), '底部状态栏里不再有保存状态');
   // 收起按钮：只在打开文章后出现
   check(d.querySelector('#btn-toggle-sidebar').classList.contains('hidden'), '未打开文章时没有收起按钮');
-  // 主题开关：三段（白天 / 黑夜 / 自动），默认自动；位置在 ☰ 右侧、文件名左侧
-  const themeBtns = [...d.querySelectorAll('#theme-switch button')].map((b) => b.getAttribute('data-theme'));
-  check(themeBtns.join(',') === 'light,dark,auto', '主题开关是太阳/月亮/自动三档', themeBtns.join(','));
-  check(d.querySelector('#theme-switch button[data-theme="auto"]').classList.contains('on'), '默认选中「自动」');
-  check(d.querySelectorAll('#theme-switch button.on').length === 1, '同时只有一个主题按钮高亮');
+  // 只保留一套亮色（外观对齐博客主题），夜间切换已移除
+  check(!d.querySelector('#theme-switch'), '没有主题切换按钮（只保留亮色）');
+  check(d.documentElement.getAttribute('data-theme') === null, 'html 上不再有 data-theme', d.documentElement.getAttribute('data-theme'));
   const edLeft = d.querySelector('.ed-left');
   const leftIds = [...edLeft.children].map((x) => x.id);
-  check(leftIds.join(',') === 'btn-toggle-sidebar,theme-switch', '☰ 在主题开关左侧', leftIds.join(','));
+  check(leftIds.join(',') === 'btn-toggle-sidebar', '☰ 独占左列', leftIds.join(','));
   check(d.querySelector('.ed-center #file-name') !== null, '文件名在中间列（居中）');
-  check(['light', 'dark'].includes(d.documentElement.getAttribute('data-theme')), 'html 上已落到具体主题', d.documentElement.getAttribute('data-theme'));
   // 标题为空时提示
   check(d.querySelector('#post-list').children.length === 0, '空列表');
   dom.window.close();
