@@ -9,7 +9,10 @@ const editorDir = path.resolve(here, '..');
 
 const html = fs.readFileSync(path.join(editorDir, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(editorDir, 'assets/app.js'), 'utf8');
+const waline = fs.readFileSync(path.join(editorDir, 'assets/waline-admin.js'), 'utf8');
 const css = fs.readFileSync(path.join(editorDir, 'assets/editor.css'), 'utf8');
+// 运行时产出 DOM 的脚本都算上：CSS 里的类只要能在任一脚本里找到来源就不算孤儿
+const runtimeJs = app + '\n' + waline;
 
 let checks = 0;
 let failed = 0;
@@ -79,14 +82,14 @@ const ignore = new Set(['hidden', 'on', 'active', 'dirty', 'split', 'ok', 'err',
 for (const c of cssClasses) {
   if (ignore.has(c)) continue;
   const inHtml = new RegExp(`class="[^"]*\\b${c}\\b`).test(html);
-  const inApp = app.includes(`'${c}`) || app.includes(` ${c}`) || app.includes(`${c}'`);
+  const inApp = runtimeJs.includes(`'${c}`) || runtimeJs.includes(` ${c}`) || runtimeJs.includes(`${c}'`);
   if (!inHtml && !inApp) orphan.push(c);
 }
 check(orphan.length === 0, `CSS 里的 ${cssClasses.size} 个类都能对上 DOM`, orphan.join(', '));
 
 /* ---------- 5. 脚本引用与文件存在性 ---------- */
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((x) => x[1]);
-check(scripts.length === 3, `index.html 引入 ${scripts.length} 个脚本（core.js + github.js + app.js，无预览依赖）`);
+check(scripts.length === 4, `index.html 引入 ${scripts.length} 个脚本（core.js + github.js + app.js + waline-admin.js，无预览依赖）`);
 for (const s of scripts) {
   check(fs.existsSync(path.join(editorDir, s)), `脚本存在: ${s}`);
 }
