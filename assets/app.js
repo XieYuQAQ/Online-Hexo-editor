@@ -3514,6 +3514,14 @@
     /* --- 新建 / 刷新 --- */
     $('#btn-new').onclick = newPost;
     $('#btn-images').onclick = openImageManager;
+    /* --- 评论管理（Waline，可选模块） --- */
+    var commentsBtn = $('#btn-comments');
+    if (commentsBtn) {
+      commentsBtn.onclick = function () {
+        if (window.WalineAdmin) window.WalineAdmin.open();
+        else toast('评论模块未加载', 'err');
+      };
+    }
     $('#btn-refresh').onclick = async function () {
       commitCurrentDraft();
       try { await refreshGitHub(); } catch (e) { toast('刷新失败：' + e.message, 'err'); }
@@ -3844,6 +3852,8 @@
   window.HexoEditor = {
     state: state,
     form: form,
+    openModal: openModal,          // 供 waline-admin.js 复用同一个弹窗
+    toast: toast,
     openPost: openPost,
     closeEditor: closeEditor,
     newPost: newPost,

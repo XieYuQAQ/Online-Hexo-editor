@@ -402,6 +402,11 @@ a:hover { color: var(--accent-hover); }
   background: var(--ok);
   box-shadow: 0 0 0 2px rgba(45, 164, 78, .16);
 }
+/* 评论：未登录时是灰灯，登录后由 JS 换成「已连接」的青色 */
+.dir-dot.dot-gray .dot-i {
+  background: var(--fg-faint);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .05);
+}
 /* 悬停压深一档，让这两个入口看得出可点 */
 .dir-dot:hover, .dir-dot.on:hover { color: var(--fg); }
 
@@ -863,6 +868,7 @@ a:hover { color: var(--accent-hover); }
 }
 
 .field input[type="text"],
+.field input[type="password"],
 .field textarea {
   width: 100%;
   background: var(--bg-3);
@@ -1366,6 +1372,8 @@ img.ed-img.bad { display: none; }
   flex-direction: column;
   box-shadow: var(--shadow-lg);
 }
+/* 评论管理这类列表型弹窗宽一些 */
+.modal-box.modal-wide { width: min(760px, 100%); }
 .modal-box header {
   display: flex;
   justify-content: space-between;
@@ -1417,6 +1425,190 @@ img.ed-img.bad { display: none; }
   color: var(--accent-ink);
   background: var(--accent-soft);
 }
+
+/* ---------------- 评论管理（Waline，独立模块 assets/waline-admin.js） ---------------- */
+.cm { display: flex; flex-direction: column; gap: 12px; }
+.cm-login { display: flex; flex-direction: column; gap: 10px; max-width: 380px; margin: 0 auto; }
+.cm-tip { margin: 0; font-size: 12px; line-height: 1.65; color: var(--fg-faint); }
+.cm-srv-note { margin: -4px 0 0; font-size: 11px; color: var(--fg-faint); }
+.cm-srv-note.ok { color: var(--ok); }
+.cm-srv-note.warn { color: var(--warn); }
+.cm-err { margin: 0; min-height: 16px; font-size: 12px; color: var(--err); }
+.cm-login-act { display: flex; justify-content: flex-end; }
+.cm-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.cm-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.cm-tab {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.cm-tab:hover { background: var(--bg-3); color: var(--fg); }
+.cm-tab.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+}
+.cm-grow { flex: 1 1 auto; }
+.cm-bar .link { font-size: 11px; }
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 54vh;
+  min-height: 180px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.cm-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: var(--bg);
+}
+/* 待审核：主题 warning 色描边 + 极浅底，一眼能挑出来 */
+.cm-item.is-waiting { border-color: #e2b34a; background: #fffdf5; }
+.cm-item.is-spam { border-color: var(--line-2); background: var(--bg-3); opacity: .78; }
+/* 头像：主题尺寸（3.25rem）的圆角矩形，带 1px 描边 */
+.cm-avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  object-fit: cover;
+}
+.cm-side { flex: 1 1 auto; min-width: 0; }
+/* 第一行：昵称 + 邮箱 + 网址 + 归属地/UA 标签，靠间距分隔（不用点号） */
+.cm-head {
+  display: flex;
+  align-items: baseline;     /* 邮箱/网址和昵称按文字基线对齐 */
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-right: 58px;       /* 给右上角的状态徽标留位 */
+}
+.cm-nick { font-size: 14px; font-weight: 600; color: var(--fg); }
+/* 时间：在操作按钮那一行的最右侧 */
+.cm-time { font-size: 11.5px; color: var(--fg-faint); white-space: nowrap; }
+/* 归属页面链接 + 时间：一起靠右，链接在时间左边，中间留 10px */
+.cm-time-wrap { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
+.cm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+/* 评论归属的文章页面（跳转链接） */
+.cm-source {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--fg-faint);
+  text-decoration: none;
+  word-break: break-all;
+  white-space: nowrap;
+}
+.cm-source:hover { color: var(--accent-ink); text-decoration: underline; }
+.cm-chip {
+  font-size: 10px;
+  line-height: 1.6;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+.cm-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+.cm-badge.approved { color: var(--ok); border-color: #a7d8b6; background: #eaf6ed; }
+.cm-badge.waiting { color: var(--warn); border-color: #e2b34a; background: var(--warn-soft); }
+.cm-badge.spam { color: var(--err); border-color: #f09595; background: var(--err-soft); }
+.cm-text {
+  margin: 9px 0 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--fg);
+  word-break: break-word;
+}
+.cm-text p { margin: 0 0 .5em; }
+.cm-text p:last-child { margin-bottom: 0; }
+.cm-text img { max-height: 1.5em; vertical-align: -0.25em; }
+.cm-text a { color: var(--accent-ink); }
+.cm-text code {
+  font-family: var(--mono);
+  font-size: .92em;
+  background: var(--bg-3);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+/* 邮箱 / 网站：只给管理员看的联系方式，和昵称排在同一行 */
+.cm-mail { font-family: var(--mono); font-size: 11px; color: var(--fg-faint); word-break: break-all; }
+.cm-link { font-size: 11px; color: var(--accent-ink); text-decoration: none; word-break: break-all; }
+.cm-link:hover { text-decoration: underline; }
+.cm-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cm-acts .link { font-size: 11px; }
+.cm-sep { width: 1px; height: 14px; background: var(--line-2); }
+.cm-holder:empty { display: none; }
+.cm-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cm-input {
+  width: 100%;
+  min-height: 74px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  outline: none;
+}
+.cm-input:focus { border-color: var(--accent); background: var(--bg); }
+.cm-form-act { display: flex; justify-content: flex-end; gap: 8px; }
+.cm-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 4px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+.cm-page .link { font-size: 11.5px; }
+.cm-page .link[disabled] { opacity: .4; cursor: not-allowed; }
+.cm-empty { padding: 34px 0; text-align: center; font-size: 12.5px; color: var(--fg-faint); }
+/* 加载态：编辑器同款方块旋转动画 */
+.cm-load {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 0;
+}
+.cm-load-text { font-size: 12px; color: var(--fg-faint); }
 
 .toast {
   position: fixed;
@@ -1622,6 +1814,7 @@ body.busy-lock { overflow: hidden; }
   .side-tools input[type="search"],
   .side-tools select,
   .field input[type="text"],
+  .field input[type="password"],
   .field textarea,
   .img-toolbar input[type="search"] { font-size: 16px; }
   .tags-box input { font-size: 16px !important; }
@@ -1641,6 +1834,10 @@ body.busy-lock { overflow: hidden; }
   .ed-actions { gap: 5px; }
   .btn { padding: 7px 10px; font-size: 12px; }
   .side-tools { padding: 10px 10px 8px; }
+  /* 评论卡片：窄屏头像收一点，别把正文挤太窄 */
+  .cm-item { gap: 10px; padding: 10px; }
+  .cm-avatar { width: 40px; height: 40px; }
+  .cm-nick { font-size: 13.5px; }
   .post-list { padding: 5px 6px; }
   .body-editor { font-size: 15px; padding: 14px 14px 64px; }
   .cl[data-t="h1"] { font-size: 1.6em; }
