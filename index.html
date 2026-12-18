@@ -2,19 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>Hexo 文章编辑器</title>
 <link rel="stylesheet" href="assets/editor.css">
-<script>
-/* 先按记住的主题上色，避免打开瞬间闪白/闪黑 */
-(function () {
-  var mode = 'auto';
-  try { mode = localStorage.getItem('hexo-editor:theme') || 'auto'; } catch (e) {}
-  var dark = mode === 'dark' ||
-    (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-})();
-</script>
 </head>
 <body>
 
@@ -23,11 +14,6 @@
   <aside id="sidebar">
     <div class="side-tools">
       <input id="search" type="search" placeholder="搜索标题 / 文件名 / 标签…" autocomplete="off">
-      <div class="row">
-        <button id="btn-new" class="btn" title="新建文章">＋ 新建</button>
-        <button id="btn-refresh" class="btn" title="重新读取目录">↻</button>
-        <button id="btn-images" class="btn hidden" title="图片管理">图片</button>
-      </div>
       <div class="row">
         <select id="sort" title="排序">
           <option value="date-desc">最新在前</option>
@@ -39,6 +25,15 @@
         </label>
       </div>
       <div id="tag-filter" class="tag-filter"></div>
+      <!-- 列表工具：紧贴文章列表上方，新建 / 刷新都用图标按钮 -->
+      <div class="list-tools">
+        <button id="btn-new" class="icon-btn" type="button" title="新建文章" aria-label="新建文章">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-refresh" class="icon-btn" type="button" title="重新读取仓库" aria-label="重新读取仓库">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.7M13.2 2.2v3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
     </div>
 
     <ul id="post-list" class="post-list"></ul>
@@ -53,6 +48,12 @@
       <div class="foot-main">
         <span id="count-info">0 / 0 篇</span>
         <div class="dir-dots">
+          <button id="btn-comments" class="dir-dot dot-gray" type="button" title="评论管理（未登录）">
+            <i class="dot-i"></i><span>评论</span>
+          </button>
+          <button id="btn-images" class="dir-dot on dot-green hidden" type="button" title="进入图片管理">
+            <i class="dot-i"></i><span>图库</span>
+          </button>
           <button id="dot-github" class="dir-dot" type="button" title="切换到 GitHub 仓库">
             <i class="dot-i"></i><span>GitHub</span>
           </button>
@@ -88,18 +89,13 @@
       <header class="ed-head">
         <div class="ed-left">
           <button id="btn-toggle-sidebar" class="btn tiny hidden" type="button" title="展开 / 收起文章列表">☰</button>
-          <div id="theme-switch" class="theme-switch" role="group" aria-label="主题模式">
-            <button type="button" data-theme="light" title="白天模式" aria-label="白天模式">☀</button>
-            <button type="button" data-theme="dark" title="黑夜模式" aria-label="黑夜模式">☾</button>
-            <button type="button" data-theme="auto" title="自动：跟随系统" aria-label="自动：跟随系统">◐</button>
-          </div>
         </div>
         <div class="ed-center">
           <input id="file-name" type="text" spellcheck="false" title="保存的文件名">
+          <span id="readonly-hint" class="ro-hint hidden" title="当前状态">只读 · main</span>
           <span id="dirty-dot" class="dot" title="有未保存修改"></span>
         </div>
         <div class="ed-actions">
-          <span id="readonly-hint" class="ro-hint hidden" title="main 分支在编辑器里只读">只读 · main</span>
           <button id="btn-mobile-props" class="btn" type="button" aria-controls="props" aria-expanded="false">属性</button>
           <button id="btn-edit" class="btn primary hidden" title="基于 main 建立草稿">编辑</button>
           <button id="btn-save" class="btn primary" title="保存 (Ctrl+S)">保存</button>
@@ -285,5 +281,6 @@
 <script src="assets/core.js"></script>
 <script src="assets/github.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/waline-admin.js"></script>
 </body>
 </html>

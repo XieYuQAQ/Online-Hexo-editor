@@ -4,6 +4,9 @@ node_modules/
 # 本地工作区数据（不进仓库）
 .workbuddy/
 
+# 本地联调用的「假 GitHub 仓库」服务，只在自己机器上跑，不进仓库
+dev/
+
 # 系统 / 编辑器
 .DS_Store
 Thumbs.db
